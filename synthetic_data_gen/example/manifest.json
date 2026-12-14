@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "numpy_version": "1.26.4",
   "config": {
     "seed": 20271214,
@@ -13,6 +13,7 @@
     "history_steps": 64,
     "steps_per_year": 252,
     "shrinkage": 0.05,
-    "mc_paths": 16384
+    "mc_paths": 16384,
+    "pricing_seed": null
   }
 }

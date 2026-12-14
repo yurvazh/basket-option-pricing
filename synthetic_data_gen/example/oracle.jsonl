@@ -1,8 +1,8 @@
-{"case_id": 0, "price": 10.192173098817655, "mc_standard_error": 0.12409250009560215, "plug_in_minus_oracle": -0.3325478148877886, "paired_mc_standard_error": 0.007821913703777335}
-{"case_id": 1, "price": 7.059878548515948, "mc_standard_error": 0.14216896106440327, "plug_in_minus_oracle": 0.5779581861183929, "paired_mc_standard_error": 0.01290985998403426}
-{"case_id": 2, "price": 7.576259601407955, "mc_standard_error": 0.15329651718116474, "plug_in_minus_oracle": -0.3571172792220084, "paired_mc_standard_error": 0.009381184729749088}
-{"case_id": 3, "price": 1.2931766107586786, "mc_standard_error": 0.04465834278044799, "plug_in_minus_oracle": -0.47638129028730625, "paired_mc_standard_error": 0.014315384206249653}
-{"case_id": 4, "price": 2.007160947252091, "mc_standard_error": 0.053243578819188286, "plug_in_minus_oracle": -0.13461038736435085, "paired_mc_standard_error": 0.002849101346575837}
-{"case_id": 5, "price": 15.123865058294074, "mc_standard_error": 0.1578984323670993, "plug_in_minus_oracle": -0.3613846529817794, "paired_mc_standard_error": 0.006813062061987679}
-{"case_id": 6, "price": 27.70086783361882, "mc_standard_error": 0.36388509670293123, "plug_in_minus_oracle": -1.2944449106123779, "paired_mc_standard_error": 0.03238900504506168}
-{"case_id": 7, "price": 7.214410132397539, "mc_standard_error": 0.15240700099156057, "plug_in_minus_oracle": -0.051388653189072736, "paired_mc_standard_error": 0.009423011044116638}
+{"case_id": 0, "price": 10.192173098817655, "mc_standard_error": 0.12409250009560215, "positive_payoff_count": 9059, "plug_in_minus_oracle": -0.3325478148877886, "paired_mc_standard_error": 0.007821913703777335}
+{"case_id": 1, "price": 7.059878548515948, "mc_standard_error": 0.14216896106440327, "positive_payoff_count": 4414, "plug_in_minus_oracle": 0.5779581861183929, "paired_mc_standard_error": 0.01290985998403426}
+{"case_id": 2, "price": 7.576259601407955, "mc_standard_error": 0.15329651718116474, "positive_payoff_count": 4074, "plug_in_minus_oracle": -0.3571172792220084, "paired_mc_standard_error": 0.009381184729749088}
+{"case_id": 3, "price": 1.2931766107586786, "mc_standard_error": 0.04465834278044799, "positive_payoff_count": 1484, "plug_in_minus_oracle": -0.47638129028730625, "paired_mc_standard_error": 0.014315384206249653}
+{"case_id": 4, "price": 2.007160947252091, "mc_standard_error": 0.053243578819188286, "positive_payoff_count": 2428, "plug_in_minus_oracle": -0.13461038736435085, "paired_mc_standard_error": 0.002849101346575837}
+{"case_id": 5, "price": 15.123865058294074, "mc_standard_error": 0.1578984323670993, "positive_payoff_count": 9724, "plug_in_minus_oracle": -0.3613846529817794, "paired_mc_standard_error": 0.006813062061987679}
+{"case_id": 6, "price": 27.70086783361882, "mc_standard_error": 0.36388509670293123, "positive_payoff_count": 8340, "plug_in_minus_oracle": -1.2944449106123779, "paired_mc_standard_error": 0.03238900504506168}
+{"case_id": 7, "price": 7.214410132397539, "mc_standard_error": 0.15240700099156057, "positive_payoff_count": 3974, "plug_in_minus_oracle": -0.051388653189072736, "paired_mc_standard_error": 0.009423011044116638}

@@ -91,6 +91,21 @@ class PricingTests(unittest.TestCase):
         np.testing.assert_allclose(baseline, permuted, atol=1e-12)
         np.testing.assert_allclose(3 * baseline, scaled, atol=1e-12)
 
+    def test_splitting_an_asset_preserves_payoffs(self):
+        spots = np.array([80.0, 120.0])
+        weights = np.array([0.25, 0.75])
+        covariance = np.array([[0.04, 0.0], [0.0, 0.16]])
+        split_normals = self.rng.normal(size=(4096, 3))
+        # Match the direction of the duplicated asset under the symmetric root.
+        normals = np.column_stack((split_normals[:, 0], split_normals[:, 1:].sum(axis=1) / sqrt(2)))
+        indices = [0, 1, 1]
+        baseline = discounted_payoffs(spots, weights, 105, 0.04, 0.7, covariance, normals)
+        split = discounted_payoffs(
+            spots[indices], np.array([0.25, 0.45, 0.30]), 105, 0.04, 0.7,
+            covariance[np.ix_(indices, indices)], split_normals,
+        )
+        np.testing.assert_allclose(baseline, split, atol=1e-10)
+
 
 class DatasetTests(unittest.TestCase):
     config = Config(419, 3, [1, 4, 8], 6, 252, 0.05, 2048)
@@ -137,29 +152,69 @@ class DatasetTests(unittest.TestCase):
             features["h_years"], estimated, normals,
         )
         price, se = mc_summary(samples)
-        self.assertEqual({"price": price, "mc_standard_error": se}, case["labels"])
+        self.assertEqual(case["labels"], {
+            "price": price, "mc_standard_error": se,
+            "positive_payoff_count": int(np.count_nonzero(samples)),
+        })
 
-    def test_changing_future_and_oracle_outputs_does_not_change_features_or_labels(self):
+    def test_changing_future_does_not_change_features_or_labels(self):
         baseline = generate_case(self.config, 1)
         with patch("generate.terminal_spots", return_value=np.full(4, 999.0)):
-            with patch("generate.discounted_payoffs", side_effect=[
-                # Preserve only the plug-in computation. Replace all oracle payoffs.
-                self._plugin_payoffs(baseline), np.full(self.config.mc_paths, 999.0),
-            ]):
-                altered = generate_case(self.config, 1)
-        self.assertEqual(baseline["features"], altered["features"])
-        self.assertEqual(baseline["labels"], altered["labels"])
-        self.assertNotEqual(baseline["future"], altered["future"])
-        self.assertNotEqual(baseline["oracle"], altered["oracle"])
+            altered_future = generate_case(self.config, 1)
+        self.assertEqual(baseline["features"], altered_future["features"])
+        self.assertEqual(baseline["labels"], altered_future["labels"])
+        self.assertEqual(baseline["oracle"], altered_future["oracle"])
+        self.assertNotEqual(baseline["future"], altered_future["future"])
 
-    def _plugin_payoffs(self, case):
-        features = case["features"]
-        rng = np.random.default_rng(np.random.SeedSequence([self.config.seed, 1, 4]))
-        normals = rng.standard_normal((self.config.mc_paths, features["dimension"]))
-        return discounted_payoffs(
-            np.array(features["spot_t"]), np.array(features["weights"]), features["strike"],
-            features["rate"], features["h_years"], np.array(features["annual_covariance"]), normals,
+    def test_oracle_uses_simulator_covariance_and_shared_normals(self):
+        with patch("generate.discounted_payoffs", wraps=discounted_payoffs) as spy:
+            result = generate_case(self.config, 1)
+        plugin_args, oracle_args = (call.args for call in spy.call_args_list)
+        np.testing.assert_array_equal(plugin_args[-2], result["features"]["annual_covariance"])
+        self.assertFalse(np.allclose(oracle_args[-2], plugin_args[-2]))
+        np.testing.assert_array_equal(oracle_args[-1], plugin_args[-1])
+
+        # Independently replay the simulator's draw of volatility and common correlation.
+        regime = np.random.default_rng(np.random.SeedSequence([self.config.seed, 1, 0]))
+        regime.uniform(50, 150, 4)
+        regime.uniform(-0.05, 0.15, 4)
+        vol = regime.uniform(0.10, 0.60, 4)
+        rho = regime.uniform(0, 0.90)
+        expected = np.outer(vol, vol) * rho
+        np.fill_diagonal(expected, vol**2)
+        np.testing.assert_allclose(oracle_args[-2], expected)
+        oracle_payoffs = discounted_payoffs(*oracle_args)
+        differences = discounted_payoffs(*plugin_args) - oracle_payoffs
+        self.assertEqual(result["oracle"]["positive_payoff_count"], np.count_nonzero(oracle_payoffs))
+        self.assertAlmostEqual(result["oracle"]["plug_in_minus_oracle"], differences.mean())
+        self.assertAlmostEqual(
+            result["oracle"]["paired_mc_standard_error"],
+            differences.std(ddof=1) / sqrt(len(differences)),
         )
+
+    def test_repricing_changes_only_mc_outputs(self):
+        first = generate_case(self.config, 1)
+        repricing_config = replace(self.config, pricing_seed=0, mc_paths=4096)
+        second = generate_case(repricing_config, 1)
+        for key in ("features", "history", "future"):
+            self.assertEqual(first[key], second[key])
+        self.assertNotEqual(first["labels"], second["labels"])
+        self.assertNotEqual(first["oracle"], second["oracle"])
+        self.assertLessEqual(second["labels"]["positive_payoff_count"], repricing_config.mc_paths)
+        with self.assertRaises(ValueError):
+            replace(self.config, pricing_seed=-1)
+
+    def test_failed_write_can_be_retried(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "dataset"
+            first = generate_case(self.config, 0)
+            with patch("generate.generate_case", side_effect=[first, ValueError("invalid case")]):
+                with self.assertRaisesRegex(ValueError, "invalid case"):
+                    write_dataset(self.config, output)
+            self.assertFalse(output.exists())
+            write_dataset(self.config, output)
+            manifest = json.loads((output / "manifest.json").read_text())
+            self.assertEqual(manifest["config"]["cases"], self.config.cases)
 
 
 if __name__ == "__main__":

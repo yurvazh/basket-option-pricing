@@ -7,7 +7,7 @@ from thesis.mlp.code.data import Cases
 
 from thesis.moment_matching.code.formulas import basket_shape
 
-from .models import prepare
+from .models import prepare, with_price_features
 
 
 def sample_case():
@@ -49,6 +49,14 @@ class HybridTests(unittest.TestCase):
         np.testing.assert_allclose(candidate.features, reference.features, atol=1e-10)
         np.testing.assert_allclose(candidate.mm2, reference.mm2, atol=1e-12)
         np.testing.assert_allclose(candidate.mm3, reference.mm3, atol=1e-12)
+
+    def test_analytic_price_features_are_appended_without_changing_the_anchor(self):
+        data = prepare(sample_case())
+        augmented = with_price_features(data, ("mm2", "mm3"))
+        np.testing.assert_array_equal(augmented.features[:, :7], data.features)
+        np.testing.assert_allclose(augmented.features[:, 7], data.mm2, rtol=1e-6)
+        np.testing.assert_allclose(augmented.features[:, 8], data.mm3, rtol=1e-6)
+        np.testing.assert_array_equal(augmented.anchor("direct"), np.zeros(1))
 
     def test_zero_volatility_collapses_bounds_to_intrinsic_value(self):
         case = sample_case()

@@ -10,7 +10,6 @@
   ],
   "dimension": 6,
   "steps_per_year": 252,
-  "rqmc_replicates": 4,
-  "rqmc_paths_per_replicate": 4096,
+  "mc_paths": 32768,
   "numpy_version": "1.26.4"
 }

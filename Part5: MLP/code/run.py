@@ -17,7 +17,7 @@ from .charts import training_curve
 from .data import Cases, export_training_table
 from .models import fit_mlp
 from thesis.moment_matching.code.formulas import moment_matching
-from thesis.monte_carlo.code.numerics import PATH_COUNTS, RQMC_POWER, RQMC_REPEATS, mc_prefixes, reference_prices
+from thesis.monte_carlo.code.numerics import PATH_COUNTS, PILOT_PATHS, REFERENCE_PATHS, mc_prefixes, reference_prices
 
 
 def save_csv(path, rows):
@@ -77,7 +77,7 @@ def run(args):
     start = perf_counter()
     reference, ref_se = reference_prices(test, seed=args.seed + 10000)
     reference_seconds = perf_counter() - start
-    print(f"Computed RQMC references in {reference_seconds:.2f}s", flush=True)
+    print(f"Computed Monte Carlo references in {reference_seconds:.2f}s", flush=True)
     mc_price, mc_se, mc_time = mc_prefixes(test, seed=args.seed + 20000)
 
     by_model = {
@@ -96,7 +96,7 @@ def run(args):
         predictions.append({
             "case_id": case_id, "dimension": test.spots.shape[1], "basket_spot_t": basket[i],
             "strike": test.strike[i], "strike_over_basket": test.moneyness[i], "rate": test.rate[i],
-            "h_years": test.horizon[i], "rqmc_price": reference[i], "rqmc_standard_error": ref_se[i],
+            "h_years": test.horizon[i], "reference_price": reference[i], "reference_standard_error": ref_se[i],
             "mc_test_label_standard_error": test.standard_error[i],
             **{name: values[i] for name, values in by_model.items()},
         })
@@ -104,7 +104,7 @@ def run(args):
     save_csv(args.output / "mc_convergence.csv", [
         {
             "case_id": case_id, "paths": n, "mc_price": mc_price[i, j],
-            "mc_standard_error": mc_se[i, j], "rqmc_price": reference[i],
+            "mc_standard_error": mc_se[i, j], "reference_price": reference[i],
         }
         for i, case_id in enumerate(test.ids) for j, n in enumerate(PATH_COUNTS)
     ])
@@ -118,8 +118,8 @@ def run(args):
             }
             for name, split in splits.items()
         },
-        "rqmc": {
-            "replicates": RQMC_REPEATS, "paths_per_replicate": 2**RQMC_POWER,
+        "reference_mc": {
+            "paths": REFERENCE_PATHS, "pilot_paths": PILOT_PATHS,
             "median_standard_error_bps": float(np.median(ref_se / basket) * 10000),
             "zero_estimate_cases": int((reference == 0).sum()),
             "seconds": reference_seconds,

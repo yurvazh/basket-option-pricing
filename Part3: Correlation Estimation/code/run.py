@@ -7,8 +7,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.special import ndtri
-from scipy.stats import qmc
 from threadpoolctl import threadpool_limits
 
 from thesis.monte_carlo.code.pricing import covariance_root, discounted_payoffs
@@ -21,8 +19,7 @@ WINDOWS = (21, 64, 126, 252)
 REGIMES = ("equicorrelation", "two_blocks")
 METHODS = ("pearson", "shrink_05", "pooled")
 UPPER = np.triu_indices(DIMENSION, 1)
-RQMC_POWER = 12
-RQMC_REPEATS = 4
+MC_PATHS = 32768
 
 
 @dataclass(frozen=True)
@@ -86,23 +83,17 @@ def price_differences(case, estimates, rng):
     arguments = (case.spots, case.weights, case.strike, case.rate, case.horizon)
     vol_scale = np.outer(case.volatility, case.volatility)
     matrices = estimates.reshape(-1, DIMENSION, DIMENSION) * vol_scale
-    differences = []
-    for _ in range(RQMC_REPEATS):
-        sampler = qmc.Sobol(d=DIMENSION, bits=52, scramble=True, rng=rng)
-        uniform = sampler.random_base2(RQMC_POWER)
-        eps = np.finfo(uniform.dtype).eps
-        normals = ndtri(np.clip(uniform, eps, 1 - eps))
-        oracle = discounted_payoffs(*arguments, case.true_corr * vol_scale, normals)
-        replicate = [
-            np.mean(discounted_payoffs(*arguments, matrix, normals) - oracle)
-            for matrix in matrices
-        ]
-        differences.append(replicate)
-    differences = np.asarray(differences) * (10000 / case.basket)
+    normals = rng.standard_normal((MC_PATHS, DIMENSION))
+    oracle = discounted_payoffs(*arguments, case.true_corr * vol_scale, normals)
+    errors = [
+        (discounted_payoffs(*arguments, matrix, normals) - oracle) * (10000 / case.basket)
+        for matrix in matrices
+    ]
+    differences = np.asarray(errors)
     output_shape = estimates.shape[:-2]
     return (
-        differences.mean(axis=0).reshape(output_shape),
-        (differences.std(axis=0, ddof=1) / np.sqrt(RQMC_REPEATS)).reshape(output_shape),
+        differences.mean(axis=1).reshape(output_shape),
+        (differences.std(axis=1, ddof=1) / np.sqrt(MC_PATHS)).reshape(output_shape),
     )
 
 
@@ -118,8 +109,8 @@ def analyze_regime(regime, regime_index, cases, priced_cases, seed):
         ])
         errors[case_id] = estimates[..., UPPER[0], UPPER[1]] - case.true_corr[UPPER]
         if case_id < priced_cases:
-            rqmc_rng = np.random.default_rng(np.random.SeedSequence([seed, regime_index, case_id, 1]))
-            price_delta[case_id], price_se[case_id] = price_differences(case, estimates, rqmc_rng)
+            mc_rng = np.random.default_rng(np.random.SeedSequence([seed, regime_index, case_id, 1]))
+            price_delta[case_id], price_se[case_id] = price_differences(case, estimates, mc_rng)
     return errors, price_delta, price_se
 
 
@@ -139,7 +130,7 @@ def summarize(regime, errors, price_delta, price_se):
                 "pricing_rmse_bps": np.sqrt(np.mean(delta**2)),
                 "pricing_abs_error_p90_bps": np.quantile(np.abs(delta), 0.90),
                 "pricing_bias_bps": delta.mean(),
-                "median_paired_rqmc_se_bps": np.median(price_se[:, w, m]),
+                "median_paired_mc_se_bps": np.median(price_se[:, w, m]),
             }
 
 
@@ -153,7 +144,7 @@ def case_rows(regime, errors, price_delta, price_se):
                     "corr_mae": np.abs(case_error[w, m]).mean(),
                     "corr_rmse": np.sqrt(np.mean(case_error[w, m] ** 2)),
                     "pricing_delta_bps": price_delta[case_id, w, m] if priced else None,
-                    "paired_rqmc_se_bps": price_se[case_id, w, m] if priced else None,
+                    "paired_mc_se_bps": price_se[case_id, w, m] if priced else None,
                 }
 
 
@@ -184,7 +175,7 @@ def run(args):
     manifest = {
         "seed": args.seed, "cases_per_regime": args.cases, "priced_cases_per_regime": args.priced_cases,
         "windows": WINDOWS, "dimension": DIMENSION, "steps_per_year": STEPS_PER_YEAR,
-        "rqmc_replicates": RQMC_REPEATS, "rqmc_paths_per_replicate": 2**RQMC_POWER,
+        "mc_paths": MC_PATHS,
         "numpy_version": np.__version__,
     }
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

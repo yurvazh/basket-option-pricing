@@ -1,7 +1,7 @@
 """Prices and permutation-invariant features from risk-neutral basket moments."""
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 
 import numpy as np
@@ -45,6 +45,16 @@ def prepare(cases):
         (exposure**2).sum(axis=1), individual_log_variance,
     )).astype(np.float32)
     return Prepared(features, lower, upper, mm2, mm3)
+
+
+
+def with_price_features(data, formulas):
+    """Append selected analytical prices in the same units as the MLP target."""
+    if not formulas:
+        return data
+    columns = [data.anchor(formula) for formula in formulas]
+    features = np.column_stack((data.features, *columns)).astype(np.float32)
+    return replace(data, features=features)
 
 
 def predict(checkpoint, data):

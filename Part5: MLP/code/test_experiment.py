@@ -37,10 +37,11 @@ class ExperimentTests(unittest.TestCase):
         np.testing.assert_array_equal(cases.model_inputs(), scaled.model_inputs())
         self.assertAlmostEqual(moment_matching(scaled)[0], 2 * moment_matching(cases)[0])
 
-    def test_scrambled_sobol_reference_matches_black_scholes(self):
-        price, standard_error = reference_prices(one_asset(), seed=781)
-        self.assertGreater(standard_error[0], 0)
-        self.assertLess(abs(price[0] - black_scholes()), 5 * standard_error[0])
+    def test_controlled_mc_matches_black_scholes_for_one_asset(self):
+        cases = one_asset()
+        price, standard_error = reference_prices(cases, seed=17, paths=4096, pilot_paths=512)
+        self.assertAlmostEqual(price[0], black_scholes(), places=10)
+        self.assertLess(standard_error[0], 1e-10)
 
     def test_mc_prefixes_are_reproducible(self):
         first, se, _ = mc_prefixes(one_asset(), seed=3432)

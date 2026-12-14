@@ -12,9 +12,18 @@ from thesis.mlp.code.data import Cases
 from thesis.mlp.code.run import error_metrics, save_csv
 
 from .labels import load_reference
-from .models import fit, predict, prepare
+from .models import fit, predict, prepare, with_price_features
 
-MODEL_NAMES = {"direct": "direct_mlp", "mm2": "mm2_plus_mlp", "mm3": "mm3_plus_mlp"}
+MODELS = {
+    "direct_mlp": ("direct", ()),
+    "mm2_plus_mlp": ("mm2", ()),
+    "mm3_plus_mlp": ("mm3", ()),
+}
+PRICE_FEATURE_MODELS = {
+    "direct_mlp_mm2": ("direct", ("mm2",)),
+    "direct_mlp_mm3": ("direct", ("mm3",)),
+    "direct_mlp_mm2_mm3": ("direct", ("mm2", "mm3")),
+}
 
 
 def paired_mae_gain(reference, baseline, model, basket, resamples):
@@ -43,14 +52,19 @@ def evaluate(args):
     train_inputs, val_inputs = prepare(train), prepare(validation)
     train_y, val_y = train_price / train.basket, val_price / validation.basket
 
+    models = {**MODELS, **PRICE_FEATURE_MODELS} if args.price_features else MODELS
     checkpoints, curves, training_stats = {}, [], {}
-    for anchor, method in MODEL_NAMES.items():
+    for method, (anchor, formulas) in models.items():
+        fit_inputs = with_price_features(train_inputs, formulas)
+        validation_inputs = with_price_features(val_inputs, formulas)
+        print(f"Fitting {method} ({fit_inputs.features.shape[1]} features)", flush=True)
         checkpoint, curve, stats = fit(
-            train_inputs, val_inputs, train_y, val_y, anchor=anchor,
+            fit_inputs, validation_inputs, train_y, val_y, anchor=anchor,
             seed=args.seed, epochs=args.epochs, patience=args.patience,
         )
+        checkpoint["price_features"] = formulas
         checkpoints[method] = checkpoint
-        curves.extend(curve)
+        curves.extend({"method": method, **row} for row in curve)
         training_stats[method] = stats
     joblib.dump(checkpoints, args.output / "models.joblib")
     save_csv(args.output / "validation_curve.csv", curves)
@@ -63,7 +77,7 @@ def evaluate(args):
     }
     violations, raw_metrics = {}, {}
     for method, checkpoint in checkpoints.items():
-        raw = predict(checkpoint, test_inputs)
+        raw = predict(checkpoint, with_price_features(test_inputs, checkpoint["price_features"]))
         violations[method] = int(np.count_nonzero(
             (raw < test_inputs.lower - 1e-10) | (raw > test_inputs.upper + 1e-10)
         ))
@@ -94,7 +108,7 @@ def evaluate(args):
             **paired_mae_gain(reference, predictions[baseline], predictions[model], basket, resamples),
         }
         for model in checkpoints
-        for baseline in ("moment_matching_2", "moment_matching_3")
+        for baseline in ("moment_matching_2", "moment_matching_3", "direct_mlp") if baseline != model
     ]
     save_csv(args.output / "paired_mae_gains.csv", gains)
     summary = {
@@ -119,6 +133,7 @@ def main():
     for name in ("train", "validation", "test", "references", "output"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--original-model", type=Path)
+    parser.add_argument("--price-features", action="store_true", help="Also fit direct MLPs with MM2 and/or MM3 as inputs.")
     parser.add_argument("--seed", type=int, default=6194)
     parser.add_argument("--epochs", type=int, default=180)
     parser.add_argument("--patience", type=int, default=22)

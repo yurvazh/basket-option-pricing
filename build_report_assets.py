@@ -1,4 +1,4 @@
-"""Refresh the compact results and figures used by the six LaTeX reports."""
+"""Refresh the compact results and figures used by the LaTeX reports."""
 
 import csv
 import json
@@ -14,9 +14,9 @@ from thesis.problem_statement.code.payoff_example import build_payoff_example
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MLP_RUN = RUNS / "basket_mlp/results"
-CORRELATION_RUN = RUNS / "correlation_history"
-HYBRID_RUN = RUNS / "basket_hybrid/seed_6194"
+MLP_RUN = RUNS / "basket_mlp/results_mc"
+CORRELATION_RUN = RUNS / "correlation_history_mc"
+HYBRID_RUN = RUNS / "moment_feature_ablation/seed_6194"
 
 
 def snapshot(source, section, names):
@@ -38,6 +38,15 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def score_rows(path, scores, methods, fields=("mae_bps", "rmse_bps")):
+    with path.open("w", encoding="utf-8") as file:
+        file.write(chr(92) + "def" + chr(92) + "reportrows{%\n")
+        for method, label in methods:
+            values = [f"{float(scores[method][field]):.2f}".replace(".", ",") for field in fields]
+            file.write(" & ".join((label, *values)) + " " + chr(92) * 2 + "\n")
+        file.write("}\n")
+
+
 def lines(path):
     with path.open(encoding="utf-8") as source:
         yield from map(json.loads, source)
@@ -56,7 +65,7 @@ def dataset_assets():
     report_rows = []
     for split, directory in (
         ("train", data / "train"), ("validation", data / "validation"),
-        ("test", data / "test"), ("fresh_test", RUNS / "basket_hybrid/fresh_test"),
+        ("test", data / "test"), ("fresh_test", RUNS / "moment_feature_ablation/test"),
     ):
         config = json.loads((directory / "manifest.json").read_text())["config"]
         labels = list(lines(directory / "labels.jsonl"))
@@ -118,9 +127,11 @@ def moment_assets():
     fig.savefig(output / "formula_comparison.png", dpi=180)
     plt.close(fig)
     write_csv(output / "errors_by_moneyness.csv", segment_scores)
-    write_csv(output / "scores.csv", [
-        row for row in csv_rows(HYBRID_RUN / "scores.csv") if row["method"] in methods
-    ])
+    scores = [row for row in csv_rows(HYBRID_RUN / "scores.csv") if row["method"] in methods]
+    write_csv(output / "scores.csv", scores)
+    score_rows(output / "scores_rows.tex", {row["method"]: row for row in scores}, (
+        ("moment_matching_2", "Два момента"), ("moment_matching_3", "Три момента"),
+    ), fields=("mae_bps", "rmse_bps", "p95_abs_bps"))
 
 
 def mlp_assets(output):
@@ -133,7 +144,7 @@ def mlp_assets(output):
         prediction = 100 * np.array([float(row[name]) for row in rows]) / basket
         ax.scatter(reference, prediction, color="#25789a", s=6, alpha=0.45, linewidths=0)
         ax.plot(scale, scale, "--", color="#8f482e", linewidth=1)
-        ax.set(title=label, xlabel="RQMC price (% of basket)")
+        ax.set(title=label, xlabel="MC reference price (% of basket)")
     axes[0].set_ylabel("MLP price (% of basket)")
     fig.savefig(output / "mlp_holdout.png", dpi=180)
     plt.close(fig)
@@ -142,10 +153,41 @@ def mlp_assets(output):
     ])
 
 
+    scores = {row["method"]: row for row in csv_rows(HYBRID_RUN / "scores.csv")}
+    score_rows(output / "holdout_rows.tex", scores, (
+        ("original_mlp", "Исходная MLP"), ("moment_matching_2", "Moment matching, два момента"),
+        ("direct_mlp", "Прямая MLP, признаки до 4-го момента"),
+        ("moment_matching_3", "Moment matching, три момента"),
+    ))
+
+    methods = (
+        ("moment_matching_3", "Формула MM3"),
+        ("direct_mlp", "Прямая MLP, 7 исходных признаков"),
+        ("direct_mlp_mm2", "Прямая MLP с ценой MM2"),
+        ("direct_mlp_mm3", "Прямая MLP с ценой MM3"),
+        ("direct_mlp_mm2_mm3", "Прямая MLP с обеими ценами"),
+        ("mm3_plus_mlp", "MM3 с MLP-поправкой"),
+    )
+    seed_scores = [
+        json.loads((RUNS / f"moment_feature_ablation/seed_{seed}/summary.json").read_text())["metrics"]
+        for seed in (6194, 14417, 8423)
+    ]
+    rows = []
+    for method, _ in methods:
+        mae = [score[method]["mae_bps"] for score in seed_scores]
+        rmse = [score[method]["rmse_bps"] for score in seed_scores]
+        rows.append({
+            "method": method, "mae_bps": np.median(mae), "rmse_bps": np.median(rmse),
+            "min_mae_bps": min(mae), "max_mae_bps": max(mae),
+        })
+    write_csv(output / "price_feature_scores.csv", rows)
+    score_rows(output / "price_feature_rows.tex", {row["method"]: row for row in rows}, methods)
+
+
 def hybrid_assets(output):
     seed_rows = []
     for seed in (6194, 14417, 8423):
-        summary = json.loads((RUNS / f"basket_hybrid/seed_{seed}/summary.json").read_text())
+        summary = json.loads((RUNS / f"moment_feature_ablation/seed_{seed}/summary.json").read_text())
         for method, raw in summary["raw_mlp_metrics"].items():
             bounded = summary["metrics"][method]
             seed_rows.append({
@@ -160,6 +202,12 @@ def hybrid_assets(output):
         "mm2_plus_mlp": "MM2 + MLP", "mm3_plus_mlp": "MM3 + MLP",
     }
     rows = {row["method"]: row for row in csv_rows(HYBRID_RUN / "scores.csv")}
+    score_rows(output / "scores_rows.tex", rows, (
+        ("moment_matching_2", "Moment matching, два момента"),
+        ("direct_mlp", "Прямая MLP, признаки до 4-го момента"),
+        ("moment_matching_3", "Moment matching, три момента"),
+        ("mm2_plus_mlp", "MM2 + MLP"), ("mm3_plus_mlp", "MM3 + MLP"),
+    ))
     curve = csv_rows(HYBRID_RUN / "validation_curve.csv")
     fig, axes = plt.subplots(1, 2, figsize=(9.65, 3.35), layout="constrained")
     x = np.arange(len(methods))
@@ -172,10 +220,10 @@ def hybrid_assets(output):
     axes[0].set(xscale="log", title="Fresh test", xlabel="Pricing error (bp)")
     axes[0].legend(frameon=False, loc="lower right")
     for anchor, color, label in (
-        ("direct", "#46618b", "Direct MLP"), ("mm2", "#137499", "MM2 + MLP"),
-        ("mm3", "#b45e3e", "MM3 + MLP"),
+        ("direct_mlp", "#46618b", "Direct MLP"), ("mm2_plus_mlp", "#137499", "MM2 + MLP"),
+        ("mm3_plus_mlp", "#b45e3e", "MM3 + MLP"),
     ):
-        selected = [row for row in curve if row["anchor"] == anchor]
+        selected = [row for row in curve if row["method"] == anchor]
         axes[1].plot([int(row["epoch"]) for row in selected],
                      [float(row["validation_rmse_bps"]) for row in selected], label=label, color=color)
     axes[1].set(yscale="log", title="Validation", xlabel="Epoch", ylabel="RMSE (bp)")
@@ -189,7 +237,13 @@ def main():
     plots()
     dataset_assets()
     mc = snapshot(MLP_RUN, "monte_carlo", "mc_convergence.csv mc_convergence.png test_error_by_paths.png")
-    write_csv(mc / "scores.csv", [row for row in csv_rows(MLP_RUN / "scores.csv") if row["method"].startswith("mc_")])
+    mc_scores = [row for row in csv_rows(MLP_RUN / "scores.csv") if row["method"].startswith("mc_")]
+    write_csv(mc / "scores.csv", mc_scores)
+    score_rows(mc / "scores_rows.tex", {row["method"]: row for row in mc_scores}, (
+        ("mc_128", "128"), ("mc_512", "512"), ("mc_2048", "2" + chr(92) + ",048"),
+        ("mc_8192", "8" + chr(92) + ",192"), ("mc_32768", "32" + chr(92) + ",768"),
+        ("mc_test_labels", "131" + chr(92) + ",072"),
+    ))
     snapshot(CORRELATION_RUN, "correlation_estimation", "manifest.json summary.csv case_metrics.csv correlation_error.png pricing_error.png")
     moment_assets()
     mlp_assets(snapshot(MLP_RUN, "mlp", "learning_curve.csv mlp_training.png scores.csv summary.json model.joblib"))

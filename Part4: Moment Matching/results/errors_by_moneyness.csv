@@ -1,7 +1,7 @@
 method,group,contracts,mae_bps
-moment_matching_2,OTM,744,12.270005890702167
-moment_matching_2,ATM,287,22.40575520545517
-moment_matching_2,ITM,769,24.993130285690146
-moment_matching_3,OTM,744,2.958927726266316
-moment_matching_3,ATM,287,1.8931066034400534
-moment_matching_3,ITM,769,4.371942087516172
+moment_matching_2,OTM,761,13.090406630228225
+moment_matching_2,ATM,294,21.209721471857907
+moment_matching_2,ITM,745,25.32807225496482
+moment_matching_3,OTM,761,2.851952553332091
+moment_matching_3,ATM,294,1.5900642789987873
+moment_matching_3,ITM,745,4.347815161507908

@@ -18,7 +18,7 @@ HYBRID_RUN = RUNS / "basket_hybrid/seed_6194"
 
 
 def snapshot(source, section, names):
-    output = ROOT / section / "results"
+    output = ROOT / "thesis" / section / "results"
     for name in names.split():
         copy2(source / name, output / name)
     return output
@@ -49,7 +49,7 @@ def plots():
 
 
 def dataset_assets():
-    output = ROOT / "dataset_generation/results"
+    output = ROOT / "thesis/dataset_generation/results"
     data = RUNS / "basket_mlp/data"
     report_rows = []
     for split, directory in (
@@ -85,7 +85,7 @@ def dataset_assets():
 
 
 def moment_assets():
-    output = ROOT / "moment_matching/results"
+    output = ROOT / "thesis/moment_matching/results"
     rows = csv_rows(HYBRID_RUN / "test_predictions.csv")
     strike = np.array([float(row["strike_over_basket"]) for row in rows])
     basket = np.array([float(row["basket_spot_t"]) for row in rows])

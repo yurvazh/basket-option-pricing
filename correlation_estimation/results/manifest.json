@@ -1,0 +1,16 @@
+{
+  "seed": 20261214,
+  "cases_per_regime": 2000,
+  "priced_cases_per_regime": 300,
+  "windows": [
+    21,
+    64,
+    126,
+    252
+  ],
+  "dimension": 6,
+  "steps_per_year": 252,
+  "rqmc_replicates": 4,
+  "rqmc_paths_per_replicate": 4096,
+  "numpy_version": "1.26.4"
+}

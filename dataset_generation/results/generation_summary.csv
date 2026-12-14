@@ -1,0 +1,5 @@
+split,cases,seed,history_steps,mc_paths,zero_positive_payoff_cases
+train,12000,20261221,64,8192,12
+validation,1200,20261222,64,16384,1
+test,1200,20261223,64,131072,0
+fresh_test,1800,20261229,64,8192,2

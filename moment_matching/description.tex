@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\input{../report_style.tex}
+\hypersetup{pdftitle={Moment Matching для оценки опциона на корзину}}
+\begin{document}
+\reporttitle{Аналитические методы}{Moment Matching}{Логнормальные приближения по двум и трём моментам}
+
+Пусть \(a_i=w_iS_i(T)/B_T\), \(X=e^{-rh}B_{T+h}/B_T\) и \(k=Ke^{-rh}/B_T\). Тогда \(E_Q[X]=1\), а цена в долях \(B_T\) равна \(E_Q[(X-k)^+]\). Моменты \(X\) вычисляются из оценённой ковариации:
+\[
+ E[X^m]=
+ \sum_{i_1,\ldots,i_m} a_{i_1}\cdots a_{i_m}
+ \exp\!\left(h\sum_{p<q}\widehat\Sigma_{i_pi_q}\right).
+\]
+
+\head{Два момента}
+Заменяем \(X\) логнормальной величиной с единичным средним и дисперсией \(v=\operatorname{Var}(X)\). Если \(s^2=\log(1+v)\), то
+\[
+ \widehat V_2/B_T=\Phi(d_1)-k\Phi(d_1-s),
+ \qquad d_1=-\log(k)/s+s/2.
+\]
+При нулевой дисперсии формула переходит в \(\max(1-k,0)\).
+
+\head{Три момента}
+При положительной асимметрии \(\gamma\) используем сдвинутую логнормальную величину \(1-b+bY\), где \(E[Y]=1\). Число \(u=2\sinh(\operatorname{arsinh}(\gamma/2)/3)\) решает \(u^3+3u=\gamma\). Полагаем \(b=\sqrt v/u\), а дисперсия логарифма \(Y\) равна \(\log(1+u^2)\). Формула call вычисляется для \(Y\) с изменённым страйком \((k-1+b)/b\). Для неположительной асимметрии используется двухмоментная цена. Источник: \href{https://arxiv.org/abs/2302.08041}{Hu, Sayit и Viens, Pricing basket options with the first three moments of the basket}.
+
+\head{Точность на 1\,800 новых контрактах}
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Метод & MAE, б.п. & RMSE, б.п. & \(P_{95}\) ошибки, б.п. \\
+\midrule
+Два момента & 19,32 & 33,37 & 75,10 \\
+Три момента & 3,39 & 6,65 & 13,52 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\reportfigure[0.76\linewidth]{formula_comparison.png}{MAE относительно отдельного эталона RQMC. Группа ATM соответствует \(0{,}95\le K/B_T\le1{,}05\), OTM лежит выше диапазона страйка, ITM ниже.}
+
+\takeaway{Асимметрия снижает MAE примерно в 5,7 раза. Трёхмоментная формула используется как более строгая проверка нейросетевых моделей.}
+\end{document}

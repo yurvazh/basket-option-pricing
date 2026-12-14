@@ -2,17 +2,17 @@
 
 ## Запуск
 
-Из каталога `synthetic_data_gen` с Python 3.9–3.12:
+Из корня репозитория с Python 3.9–3.12:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest -v
-python generate.py --config config.json --output my_run
+python -m pip install -r dataset_generation/code/requirements.txt
+python -m unittest dataset_generation.code.test_generator -v
+python -m dataset_generation.code.generate --config dataset_generation/code/config.json --output runs/dataset_example
 ```
 
-В [example](example/) сохранён результат для [config.json](config.json): восемь независимых случаев, по два на размерности 1, 2, 4 и 8, с 64 шагами истории и 16 384 MC-сценариями на случай. Размерности перебираются циклически. Для другого эксперимента скопируйте конфиг и задайте число случаев, длину истории, список размерностей, shrinkage, число сценариев и seed. При фиксированных версии NumPy, численном окружении и конфиге повторный запуск воспроизводит файлы. Выходной каталог должен быть новым. Наличие `manifest.json` после успешного завершения отмечает полный прогон.
+В [example](results/example/) сохранён результат для [config.json](code/config.json): восемь независимых случаев, по два на размерности 1, 2, 4 и 8, с 64 шагами истории и 16 384 MC-сценариями на случай. Размерности перебираются циклически. Для другого эксперимента скопируйте конфиг и задайте число случаев, длину истории, список размерностей, shrinkage, число сценариев и seed. При фиксированных версии NumPy, численном окружении и конфиге повторный запуск воспроизводит файлы. Выходной каталог должен быть новым. Наличие `manifest.json` после успешного завершения отмечает полный прогон.
 
 ## Модель и оценка ковариации
 

@@ -1,0 +1,32 @@
+\usepackage{fontspec}
+\IfFontExistsTF{DejaVu Serif}
+  {\setmainfont{DejaVu Serif}\setsansfont{DejaVu Sans}\setmonofont{DejaVu Sans Mono}}
+  {\setmainfont{Times New Roman}\setsansfont{Arial}\setmonofont{Courier New}}
+\usepackage[a4paper,left=21mm,right=21mm,top=18mm,bottom=19mm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor,hyperref}
+\definecolor{ink}{HTML}{142D3D}
+\definecolor{accent}{HTML}{176276}
+\definecolor{soft}{HTML}{51666D}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,pdfcreator={LaTeX}}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.18}
+\raggedright
+
+\newcommand{\reporttitle}[3]{%
+  {\sffamily\footnotesize\bfseries\color{accent} BASKET OPTION PRICING \hfill #1}\par
+  \vspace{5pt}
+  {\sffamily\LARGE\bfseries #2}\par
+  {\small\color{soft} #3}\par
+  \vspace{2pt}{\color{accent}\hrule height 0.8pt}\vspace{7pt}
+}
+\newcommand{\head}[1]{\par\medskip{\sffamily\large\bfseries\color{accent}#1}\par\smallskip}
+\newcommand{\takeaway}[1]{\par\smallskip{\bfseries\color{accent}Вывод.} #1\par}
+\newcommand{\reportfigure}[3][\linewidth]{%
+  \par\smallskip{\centering\includegraphics[width=#1]{results/#2}\par}%
+  {\small\color{soft}#3\par}\smallskip
+}
+\newcommand{\bp}{\text{ б.п.}}
+\newcommand{\num}[1]{\ensuremath{#1}}

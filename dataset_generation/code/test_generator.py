@@ -8,8 +8,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from generate import Config, generate_case, write_dataset
-from pricing import covariance_root, discounted_payoffs, estimate_covariance, mc_summary
+from .generate import Config, generate_case, write_dataset
+from correlation_estimation.code.estimators import estimate_covariance
+from monte_carlo.code.pricing import covariance_root, discounted_payoffs, mc_summary
 
 
 class PricingTests(unittest.TestCase):
@@ -159,7 +160,7 @@ class DatasetTests(unittest.TestCase):
 
     def test_changing_future_does_not_change_features_or_labels(self):
         baseline = generate_case(self.config, 1)
-        with patch("generate.terminal_spots", return_value=np.full(4, 999.0)):
+        with patch("dataset_generation.code.generate.terminal_spots", return_value=np.full(4, 999.0)):
             altered_future = generate_case(self.config, 1)
         self.assertEqual(baseline["features"], altered_future["features"])
         self.assertEqual(baseline["labels"], altered_future["labels"])
@@ -167,7 +168,7 @@ class DatasetTests(unittest.TestCase):
         self.assertNotEqual(baseline["future"], altered_future["future"])
 
     def test_oracle_uses_simulator_covariance_and_shared_normals(self):
-        with patch("generate.discounted_payoffs", wraps=discounted_payoffs) as spy:
+        with patch("dataset_generation.code.generate.discounted_payoffs", wraps=discounted_payoffs) as spy:
             result = generate_case(self.config, 1)
         plugin_args, oracle_args = (call.args for call in spy.call_args_list)
         np.testing.assert_array_equal(plugin_args[-2], result["features"]["annual_covariance"])
@@ -208,7 +209,7 @@ class DatasetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "dataset"
             first = generate_case(self.config, 0)
-            with patch("generate.generate_case", side_effect=[first, ValueError("invalid case")]):
+            with patch("dataset_generation.code.generate.generate_case", side_effect=[first, ValueError("invalid case")]):
                 with self.assertRaisesRegex(ValueError, "invalid case"):
                     write_dataset(self.config, output)
             self.assertFalse(output.exists())

@@ -9,7 +9,8 @@ from typing import Optional
 
 import numpy as np
 
-from pricing import covariance_root, discounted_payoffs, estimate_covariance, mc_summary, terminal_spots
+from correlation_estimation.code.estimators import estimate_covariance
+from monte_carlo.code.pricing import covariance_root, discounted_payoffs, mc_summary, terminal_spots
 
 
 @dataclass(frozen=True)

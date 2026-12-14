@@ -12,20 +12,28 @@
 
 ## Эталон и результаты
 
-Метки получены методом Монте-Карло с двумя контрольными переменными с известными средними. Коэффициенты поправки оценены на отдельной выборке из 2 048 сценариев. На train, validation и test используются соответственно 16 384, 65 536 и 131 072 независимых сценария на контракт. Размеры выборок — 12 000, 1 200 и 1 800. Тест использует новый seed. Медианная стандартная ошибка тестовой цены — 0,49 б.п. от стоимости корзины.
+Метки получены методом RQMC с независимыми скремблированиями Соболя. На train, validation и test используются соответственно 4 × 2 048, 8 × 4 096 и 8 × 8 192 точек на контракт. Размеры выборок — 12 000, 1 200 и 1 800. Тест использует отдельный seed генерации контрактов.
+
+| Разбиение | Медианная SE, б.п. | Среднеквадратичная SE, б.п. |
+| --- | ---: | ---: |
+| Train | 1,07 | 1,87 |
+| Validation | 0,50 | 0,79 |
+| Test | 0,29 | 0,47 |
+
+Два независимых расчёта на одних тестовых контрактах дали расхождение 0,67 б.п. по RMSE. По стандартным ошибкам двух расчётов ожидаемое расхождение составляет 0,67 б.п. Среднеквадратичная SE одного эталона примерно в 2,6 раза меньше тестового RMSE лучшего гибрида. [Численная проверка](results/reference_noise.csv)
 
 В таблице медианы по трём seed обучения. Для формулы значение одно.
 
 | Метод | MAE, б.п. | RMSE, б.п. |
 | --- | ---: | ---: |
-| Moment matching, три момента | 3,26 | 6,52 |
-| Прямая MLP, 7 исходных признаков | 5,13 | 7,28 |
-| Прямая MLP с ценой MM2 | 4,61 | 6,50 |
-| Прямая MLP с ценой MM3 | 4,15 | 5,96 |
-| Прямая MLP с обеими ценами | 3,88 | 5,73 |
-| MM3 с MLP-поправкой | 0,79 | 1,43 |
+| Moment matching, три момента | 3,28 | 6,49 |
+| Прямая MLP, 7 исходных признаков | 5,46 | 7,76 |
+| Прямая MLP с ценой MM2 | 4,51 | 6,67 |
+| Прямая MLP с ценой MM3 | 4,98 | 6,71 |
+| Прямая MLP с обеими ценами | 3,94 | 5,69 |
+| MM3 с MLP-поправкой | 0,66 | 1,22 |
 
-При добавлении обеих формульных цен MAE прямой сети снизилась на всех трёх seed. По MAE формула MM3 точнее, а по RMSE выигрывает прямая MLP с обеими ценами. На seed 6194 гибрид MM3 + MLP уменьшил MAE формулы на 2,48 б.п. Парный бутстрэп-интервал по контрактам от 2,25 до 2,71 б.п. Оценки относятся к данной синтетической модели и шестимерным корзинам.
+При добавлении обеих формульных цен MAE прямой сети снизилась на всех трёх seed. По MAE формула MM3 точнее, а по RMSE выигрывает прямая MLP с обеими ценами. На seed 6194 гибрид MM3 + MLP уменьшил MAE формулы на 2,63 б.п. Парный бутстрэп-интервал по контрактам от 2,40 до 2,87 б.п. Оценки относятся к данной синтетической модели и шестимерным корзинам.
 
 [Оценки по seed](results/seed_sensitivity.csv) · [Предсказания по контрактам](results/test_predictions.csv) · [Метрики по всем признакам](../Part5%3A%20MLP/results/price_feature_scores.csv)
 
@@ -35,26 +43,29 @@
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1
-mkdir -p runs/moment_feature_ablation/refs_mc
+mkdir -p runs/moment_feature_ablation/refs_rqmc
 
 python -m thesis.dataset_generation.code.generate \
     --config 'Part5: MLP/code/config/moment_feature_test.json' \
     --output runs/moment_feature_ablation/test
 
 python -m thesis.hybrids.code.labels --data runs/basket_mlp/data/train \
-    --output runs/moment_feature_ablation/refs_mc/train.npz --seed 93111 --paths 16384
+    --output runs/moment_feature_ablation/refs_rqmc/train.npz --seed 93111 --power 11 --repeats 4
 python -m thesis.hybrids.code.labels --data runs/basket_mlp/data/validation \
-    --output runs/moment_feature_ablation/refs_mc/validation.npz --seed 93112 --paths 65536
+    --output runs/moment_feature_ablation/refs_rqmc/validation.npz --seed 93112 --power 12 --repeats 8
 python -m thesis.hybrids.code.labels --data runs/moment_feature_ablation/test \
-    --output runs/moment_feature_ablation/refs_mc/test.npz --seed 93114 --paths 131072
+    --output runs/moment_feature_ablation/refs_rqmc/test.npz --seed 93114 --power 13 --repeats 8
+
+python -m thesis.hybrids.code.labels --data runs/moment_feature_ablation/test \
+    --output runs/moment_feature_ablation/refs_rqmc/test_repeat.npz --seed 94625 --power 13 --repeats 8
 
 for seed in 6194 14417 8423; do
     python -m thesis.hybrids.code.run \
         --train runs/basket_mlp/data/train --validation runs/basket_mlp/data/validation \
         --test runs/moment_feature_ablation/test \
-        --references runs/moment_feature_ablation/refs_mc \
+        --references runs/moment_feature_ablation/refs_rqmc \
         --original-model 'Part5: MLP/results/model.joblib' --price-features \
-        --seed "$seed" --output "runs/moment_feature_ablation/seed_$seed"
+        --seed "$seed" --output "runs/moment_feature_ablation/sobol_seed_$seed"
 done
 
 python -m unittest thesis.hybrids.code.test_models -v

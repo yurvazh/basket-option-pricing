@@ -14,9 +14,9 @@ from thesis.problem_statement.code.payoff_example import build_payoff_example
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MLP_RUN = RUNS / "basket_mlp/results_mc"
-CORRELATION_RUN = RUNS / "correlation_history_mc"
-HYBRID_RUN = RUNS / "moment_feature_ablation/seed_6194"
+MLP_RUN = RUNS / "basket_mlp/results"
+CORRELATION_RUN = RUNS / "correlation_history"
+HYBRID_RUN = RUNS / "moment_feature_ablation/sobol_seed_6194"
 
 
 def snapshot(source, section, names):
@@ -144,7 +144,7 @@ def mlp_assets(output):
         prediction = 100 * np.array([float(row[name]) for row in rows]) / basket
         ax.scatter(reference, prediction, color="#25789a", s=6, alpha=0.45, linewidths=0)
         ax.plot(scale, scale, "--", color="#8f482e", linewidth=1)
-        ax.set(title=label, xlabel="MC reference price (% of basket)")
+        ax.set(title=label, xlabel="RQMC reference price (% of basket)")
     axes[0].set_ylabel("MLP price (% of basket)")
     fig.savefig(output / "mlp_holdout.png", dpi=180)
     plt.close(fig)
@@ -169,7 +169,7 @@ def mlp_assets(output):
         ("mm3_plus_mlp", "MM3 с MLP-поправкой"),
     )
     seed_scores = [
-        json.loads((RUNS / f"moment_feature_ablation/seed_{seed}/summary.json").read_text())["metrics"]
+        json.loads((RUNS / f"moment_feature_ablation/sobol_seed_{seed}/summary.json").read_text())["metrics"]
         for seed in (6194, 14417, 8423)
     ]
     rows = []
@@ -184,10 +184,43 @@ def mlp_assets(output):
     score_rows(output / "price_feature_rows.tex", {row["method"]: row for row in rows}, methods)
 
 
+def reference_noise(output):
+    run = RUNS / "moment_feature_ablation"
+    labels = run / "refs_rqmc"
+    rows = []
+    for split in ("train", "validation", "test"):
+        data = run / "test" if split == "test" else RUNS / "basket_mlp/data" / split
+        features = list(lines(data / "features.jsonl"))
+        basket = np.array([row["basket_spot_t"] for row in features])
+        ids = np.array([row["case_id"] for row in features])
+        with np.load(labels / f"{split}.npz", allow_pickle=False) as primary:
+            np.testing.assert_array_equal(primary["case_ids"], ids)
+            se = 10000 * primary["standard_error"] / basket
+            row = {
+                "split": split, "contracts": len(ids),
+                "scrambles": primary["repeats"].item(), "points_per_scramble": 2**primary["power"].item(),
+                "median_se_bps": np.median(se), "rms_se_bps": np.sqrt(np.mean(se**2)),
+                "p95_se_bps": np.quantile(se, 0.95), "repeat_rmse_bps": None,
+                "expected_repeat_rmse_bps": None,
+            }
+            if split == "test":
+                with np.load(labels / "test_repeat.npz", allow_pickle=False) as repeat:
+                    np.testing.assert_array_equal(repeat["case_ids"], ids)
+                    assert repeat["feature_digest"].item() == primary["feature_digest"].item()
+                    assert repeat["seed"].item() != primary["seed"].item()
+                    delta = 10000 * (primary["price"] - repeat["price"]) / basket
+                    repeat_se = 10000 * repeat["standard_error"] / basket
+                    row["repeat_rmse_bps"] = np.sqrt(np.mean(delta**2))
+                    row["expected_repeat_rmse_bps"] = np.sqrt(np.mean(se**2 + repeat_se**2))
+        rows.append(row)
+    write_csv(output / "reference_noise.csv", rows)
+
+
 def hybrid_assets(output):
+    reference_noise(output)
     seed_rows = []
     for seed in (6194, 14417, 8423):
-        summary = json.loads((RUNS / f"moment_feature_ablation/seed_{seed}/summary.json").read_text())
+        summary = json.loads((RUNS / f"moment_feature_ablation/sobol_seed_{seed}/summary.json").read_text())
         for method, raw in summary["raw_mlp_metrics"].items():
             bounded = summary["metrics"][method]
             seed_rows.append({

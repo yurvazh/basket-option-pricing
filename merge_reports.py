@@ -16,7 +16,7 @@ def main():
             writer.append(part, outline_item=part.stem, import_outline=False)
         writer.add_metadata({
             "/Title": "Current Version - Basket Option Pricing",
-            "/Subject": "LaTeX reports, Parts 1-6",
+            "/Subject": "LaTeX reports, Parts 0-6",
         })
         writer.write(args.output)
 

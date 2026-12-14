@@ -2,10 +2,11 @@
 
 Бакалаврский диплом о ценообразовании европейского call на арифметическую корзину. Расчёты используют синтетическую историю активов и риск-нейтральные сценарии. [План диплома](plan.md).
 
-**[Current Version](Current%20Version.pdf)** — все шесть частей в порядке чтения, с закладками.
+**[Current Version](Current%20Version.pdf)** — все семь частей в порядке чтения, с закладками.
 
 | Часть | Код | Результаты | Отчёт |
 | --- | --- | --- | --- |
+| Part0: Постановка задачи | [code](./Part0%3A%20Problem%20Statement/code/) | [График и пример выплаты](./Part0%3A%20Problem%20Statement/results/) | [PDF](./Part0%3A%20Problem%20Statement/Part0%3A%20Problem%20Statement.pdf) · [LaTeX](./Part0%3A%20Problem%20Statement/Part0%3A%20Problem%20Statement.tex) |
 | Part1: Генерация датасета | [code](./Part1%3A%20Dataset%20Generation/code/) | [Сводка и контрольный датасет](./Part1%3A%20Dataset%20Generation/results/) | [PDF](./Part1%3A%20Dataset%20Generation/Part1%3A%20Dataset%20Generation.pdf) · [LaTeX](./Part1%3A%20Dataset%20Generation/Part1%3A%20Dataset%20Generation.tex) |
 | Part2: Monte Carlo и RQMC | [code](./Part2%3A%20Monte%20Carlo/code/) | [Сходимость и ошибка по бюджетам](./Part2%3A%20Monte%20Carlo/results/) | [PDF](./Part2%3A%20Monte%20Carlo/Part2%3A%20Monte%20Carlo.pdf) · [LaTeX](./Part2%3A%20Monte%20Carlo/Part2%3A%20Monte%20Carlo.tex) |
 | Part3: Оценка корреляций | [code](./Part3%3A%20Correlation%20Estimation/code/) | [Точность матриц и влияние на цену](./Part3%3A%20Correlation%20Estimation/results/) | [PDF](./Part3%3A%20Correlation%20Estimation/Part3%3A%20Correlation%20Estimation.pdf) · [LaTeX](./Part3%3A%20Correlation%20Estimation/Part3%3A%20Correlation%20Estimation.tex) |
@@ -24,7 +25,7 @@
 
 ## Сборка отчётов
 
-Скрипт собирает шесть PDF из LaTeX, затем обновляет `Current Version.pdf`. Для сборки нужны Tectonic, DejaVu Serif либо Times New Roman и Python с `pypdf`.
+Скрипт собирает семь PDF из LaTeX, затем обновляет `Current Version.pdf`. Для сборки нужны Tectonic, DejaVu Serif либо Times New Roman и Python с `pypdf`.
 
 ```bash
 python3 -m pip install pypdf

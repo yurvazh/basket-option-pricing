@@ -10,6 +10,8 @@ matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 import numpy as np
 
+from thesis.problem_statement.code.payoff_example import build_payoff_example
+
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
 MLP_RUN = RUNS / "basket_mlp/results"
@@ -183,6 +185,7 @@ def hybrid_assets(output):
 
 
 def main():
+    build_payoff_example(ROOT / "thesis/problem_statement/results")
     plots()
     dataset_assets()
     mc = snapshot(MLP_RUN, "monte_carlo", "mc_convergence.csv mc_convergence.png test_error_by_paths.png")

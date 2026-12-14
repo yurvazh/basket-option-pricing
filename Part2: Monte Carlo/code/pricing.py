@@ -18,10 +18,15 @@ def terminal_spots(spots, drift, horizon, covariance, normals):
     return spots * np.exp(log_growth + np.sqrt(horizon) * shocks)
 
 
+def basket_call_payoff(terminal_spots, weights, strike):
+    """Undiscounted cash payoff at expiry for each vector of terminal prices."""
+    basket = terminal_spots @ weights
+    return np.maximum(basket - strike, 0)
+
+
 def discounted_payoffs(spots, weights, strike, rate, horizon, covariance, normals):
     terminal = terminal_spots(spots, rate, horizon, covariance, normals)
-    basket = terminal @ weights
-    return np.exp(-rate * horizon) * np.maximum(basket - strike, 0)
+    return np.exp(-rate * horizon) * basket_call_payoff(terminal, weights, strike)
 
 
 def mc_summary(samples):

@@ -1,0 +1,4 @@
+spot_1_at_expiry,spot_2_at_expiry,basket_at_expiry,payoff
+90.00,100.00,94.00,0.00
+105.00,80.00,95.00,0.00
+110.00,90.00,102.00,7.00

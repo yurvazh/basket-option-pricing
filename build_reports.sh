@@ -8,7 +8,7 @@ shopt -s nullglob
 parts=()
 pdfs=()
 
-for number in 1 2 3 4 5 6; do
+for number in 0 1 2 3 4 5 6; do
     candidates=("$root/Part$number: "*)
     if [[ ${#candidates[@]} != 1 || ! -d "${candidates[0]}" ]]; then
         printf 'Expected one directory for Part%s.\n' "$number" >&2

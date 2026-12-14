@@ -10,7 +10,7 @@ import numpy as np
 
 from .generate import Config, generate_case, write_dataset
 from thesis.correlation_estimation.code.estimators import estimate_covariance
-from thesis.monte_carlo.code.pricing import covariance_root, discounted_payoffs, mc_summary
+from thesis.monte_carlo.code.pricing import basket_call_payoff, covariance_root, discounted_payoffs, mc_summary
 
 
 class PricingTests(unittest.TestCase):
@@ -29,6 +29,12 @@ class PricingTests(unittest.TestCase):
             np.testing.assert_allclose(root @ root, cov, atol=1e-12)
         with self.assertRaises(ValueError):
             covariance_root(np.array([[1.0, 2.0], [2.0, 1.0]]))
+
+    def test_call_payoff_uses_the_weighted_basket_at_expiry(self):
+        terminal = np.array([[90.0, 100.0], [105.0, 80.0], [110.0, 90.0]])
+        weights = np.array([0.6, 0.4])
+        expected = np.array([0.0, 0.0, 7.0])
+        np.testing.assert_allclose(basket_call_payoff(terminal, weights, 95.0), expected)
 
     def test_zero_volatility_and_at_expiry(self):
         spots = np.array([80.0, 120.0])

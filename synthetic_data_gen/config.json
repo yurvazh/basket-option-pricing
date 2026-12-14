@@ -1,0 +1,9 @@
+{
+  "seed": 20271214,
+  "cases": 8,
+  "dimensions": [1, 2, 4, 8],
+  "history_steps": 64,
+  "steps_per_year": 252,
+  "shrinkage": 0.05,
+  "mc_paths": 16384
+}
